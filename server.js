@@ -12,7 +12,7 @@ const server = http.createServer((req, res) => {
             <title>DevOps Project</title>
         </head>
         <body style="text-align:center; font-family:Arial;">
-            <h1>Automated Version Control System</h1>
+            <h1>Automated Version Control System-UPDATED</h1>
             <h2>Welcome to My DevOps Project!</h2>
             <p>Git and GitHub manage the source code.</p>
             <p>Jenkins automates the pipeline.</p>
