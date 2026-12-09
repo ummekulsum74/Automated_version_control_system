@@ -1,0 +1,10 @@
+
+{
+  "name": "automated-version-control-system",
+  "version": "1.0.0",
+  "description": "Automated Application Version Control and Deployment System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
