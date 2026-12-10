@@ -19,13 +19,12 @@ pipeline {
             }
         }
 
-        stage('Test') {
-            steps {
-                echo 'Testing application files'
-                sh 'test -f server.js'
-                sh 'test -f package.json'
-            }
-        }
+       stage('Test') {
+    steps {
+        echo 'Running automated application test'
+        sh 'node test.js'
+    }
+}
 
         stage('Docker Build') {
             steps {
