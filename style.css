@@ -1,8 +1,12 @@
 
+/* Global Styles */
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+}
+
+html {
     scroll-behavior: smooth;
 }
 
@@ -35,10 +39,15 @@ header {
     color: #38bdf8;
 }
 
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 25px;
+}
+
 nav a {
     color: #cbd5e1;
     text-decoration: none;
-    margin-left: 25px;
     transition: 0.3s;
 }
 
@@ -46,7 +55,7 @@ nav a:hover {
     color: #38bdf8;
 }
 
-/* Hero section */
+/* Hero Section */
 .hero {
     min-height: 570px;
     display: flex;
@@ -86,6 +95,7 @@ nav a:hover {
     margin-bottom: 35px;
 }
 
+/* Buttons */
 .btn {
     display: inline-block;
     background: linear-gradient(90deg, #2563eb, #9333ea);
@@ -102,7 +112,7 @@ nav a:hover {
     box-shadow: 0 8px 25px #2563eb66;
 }
 
-/* Pipeline */
+/* Common Sections */
 .pipeline,
 .tools,
 .about {
@@ -120,6 +130,7 @@ h2 {
     margin-bottom: 45px;
 }
 
+/* Pipeline Cards */
 .pipeline-container {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -158,7 +169,7 @@ h2 {
     line-height: 1.6;
 }
 
-/* Tools */
+/* Technologies Section */
 .tools {
     background: #0e172a;
 }
@@ -176,12 +187,93 @@ h2 {
     font-weight: bold;
 }
 
-/* About */
+/* About Section */
 .about p {
     color: #b7c4da;
     max-width: 750px;
     line-height: 1.9;
     margin: 20px auto 0;
+}
+
+/* Live Deployment Status */
+.deployment-status {
+    padding: 70px 8%;
+    text-align: center;
+    background: #0e172a;
+}
+
+.deployment-status > p {
+    color: #94a3b8;
+    margin: 12px 0 30px;
+}
+
+.status-card {
+    max-width: 550px;
+    margin: 30px auto 0;
+    padding: 35px;
+    background: #131e35;
+    border: 1px solid #293b60;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px #0004;
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.status-dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.status-dot.online {
+    background: #22c55e;
+    box-shadow: 0 0 15px #22c55e;
+}
+
+.status-dot.offline {
+    background: #ef4444;
+    box-shadow: 0 0 15px #ef4444;
+}
+
+#status-text {
+    font-size: 22px;
+}
+
+#status-message,
+#last-checked {
+    color: #aab8d0;
+    margin: 15px 0;
+}
+
+/* Refresh Status Button */
+#refresh-status {
+    border: none;
+    cursor: pointer;
+    font-size: 15px;
+    margin-top: 15px;
+    font-family: inherit;
+}
+
+#refresh-status:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px #2563eb66;
+}
+
+#refresh-status:disabled {
+    opacity: 0.6;
+    cursor: wait;
+    transform: none;
+}
+
+#last-checked {
+    font-size: 12px;
 }
 
 /* Footer */
@@ -194,7 +286,7 @@ footer {
     line-height: 2;
 }
 
-/* Responsive design */
+/* Responsive Design */
 @media (max-width: 900px) {
     .pipeline-container,
     .tools-container {
@@ -208,8 +300,12 @@ footer {
         gap: 18px;
     }
 
+    nav {
+        justify-content: center;
+        gap: 12px;
+    }
+
     nav a {
-        margin: 0 7px;
         font-size: 13px;
     }
 
@@ -220,5 +316,13 @@ footer {
     .pipeline-container,
     .tools-container {
         grid-template-columns: 1fr;
+    }
+
+    .status-card {
+        padding: 25px 18px;
+    }
+
+    h2 {
+        font-size: 28px;
     }
 }
