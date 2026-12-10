@@ -13,6 +13,18 @@ const mimeTypes = {
 
 const server = http.createServer((req, res) => {
 
+    // Health check endpoint
+    if (req.url === '/health') {
+        res.writeHead(200, {
+            'Content-Type': 'application/json'
+        });
+
+        return res.end(JSON.stringify({
+            status: 'Running',
+            message: 'Application is healthy'
+        }));
+    }
+
     let requestedFile = req.url === '/'
         ? 'index.html'
         : decodeURIComponent(req.url.split('?')[0].slice(1));
@@ -25,7 +37,6 @@ const server = http.createServer((req, res) => {
     }
 
     fs.readFile(filePath, (err, content) => {
-
         if (err) {
             res.writeHead(404);
             return res.end('File not found');
