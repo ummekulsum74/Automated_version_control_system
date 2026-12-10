@@ -1,28 +1,47 @@
 
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const PORT = 3000;
+
+const mimeTypes = {
+    '.html': 'text/html',
+    '.css': 'text/css',
+    '.js': 'application/javascript'
+};
 
 const server = http.createServer((req, res) => {
-    res.writeHead(200, {
-        'Content-Type': 'text/html'
-    });
 
-    res.end(`
-        <html>
-        <head>
-            <title>DevOps Project</title>
-        </head>
-        <body style="text-align:center; font-family:Arial;">
-            <h1>Automated Version Control System---Updated</h1>
-            <h2>Welcome to My DevOps Project!</h2>
-            <p>Git and GitHub manage the source code.</p>
-            <p>Jenkins automates the pipeline.</p>
-            <p>Docker runs the application.</p>
-            <h3>Application Running Successfully!</h3>
-        </body>
-        </html>
-    `);
+    let requestedFile = req.url === '/'
+        ? 'index.html'
+        : decodeURIComponent(req.url.split('?')[0].slice(1));
+
+    const filePath = path.join(__dirname, requestedFile);
+
+    if (!filePath.startsWith(__dirname + path.sep)) {
+        res.writeHead(403);
+        return res.end('Forbidden');
+    }
+
+    fs.readFile(filePath, (err, content) => {
+
+        if (err) {
+            res.writeHead(404);
+            return res.end('File not found');
+        }
+
+        const contentType =
+            mimeTypes[path.extname(filePath)] || 'application/octet-stream';
+
+        res.writeHead(200, {
+            'Content-Type': contentType
+        });
+
+        res.end(content);
+    });
 });
 
-server.listen(3000, () => {
-    console.log('Server running at http://localhost:3000');
+server.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
 });
