@@ -1,7 +1,7 @@
 
 /* ==========================================
    DEVOPSHUB - INTERACTIVE DASHBOARD
-   Prometheus + Application Health Monitoring
+   Prometheus + Jenkins + Application Health
 ========================================== */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -29,11 +29,30 @@ document.addEventListener('DOMContentLoaded', () => {
         analyticsUpdated: document.getElementById('analytics-updated'),
 
         requestsChart: document.getElementById('requests-chart'),
-        resourcesChart: document.getElementById('resources-chart')
+        resourcesChart: document.getElementById('resources-chart'),
+
+        // Jenkins build statistics
+        buildTotal: document.getElementById('build-total'),
+        buildSuccess: document.getElementById('build-success'),
+        buildFailed: document.getElementById('build-failed'),
+        buildAverage: document.getElementById('build-average'),
+
+        latestBuild: document.getElementById('latest-build'),
+        buildResult: document.getElementById('build-result'),
+        buildDuration: document.getElementById('build-duration'),
+
+        buildHistory: document.getElementById('build-history'),
+        buildUpdated: document.getElementById('build-updated'),
+
+        // Pipeline stages
+        stageGit: document.getElementById('stage-git'),
+        stageGithub: document.getElementById('stage-github'),
+        stageJenkins: document.getElementById('stage-jenkins'),
+        stageDocker: document.getElementById('stage-docker')
     };
 
     // ======================================
-    // DASHBOARD HISTORY
+    // CHART HISTORY
     // ======================================
 
     const history = {
@@ -44,8 +63,6 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const MAX_POINTS = 15;
-
-    let lastMetrics = null;
 
     // ======================================
     // HELPER FUNCTIONS
@@ -58,7 +75,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function animateNumber(element, newValue, decimals = 0) {
-
         if (!element || !Number.isFinite(newValue)) return;
 
         const startValue = Number(element.dataset.value || 0);
@@ -67,19 +83,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const startTime = performance.now();
 
         function animate(currentTime) {
-
             const progress = Math.min(
                 (currentTime - startTime) / duration,
                 1
             );
 
             const eased = 1 - Math.pow(1 - progress, 3);
+            const currentValue = startValue + difference * eased;
 
-            const currentValue =
-                startValue + difference * eased;
-
-            element.textContent =
-                currentValue.toFixed(decimals);
+            element.textContent = currentValue.toFixed(decimals);
 
             if (progress < 1) {
                 requestAnimationFrame(animate);
@@ -93,7 +105,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function formatUptime(seconds) {
-
         if (!Number.isFinite(seconds) || seconds < 0) {
             return '--';
         }
@@ -103,19 +114,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const minutes = Math.floor((seconds % 3600) / 60);
         const secs = Math.floor(seconds % 60);
 
-        if (days > 0) {
-            return `${days}d ${hours}h ${minutes}m`;
-        }
-
-        if (hours > 0) {
-            return `${hours}h ${minutes}m`;
-        }
-
-        if (minutes > 0) {
-            return `${minutes}m ${secs}s`;
-        }
+        if (days > 0) return `${days}d ${hours}h ${minutes}m`;
+        if (hours > 0) return `${hours}h ${minutes}m`;
+        if (minutes > 0) return `${minutes}m ${secs}s`;
 
         return `${secs}s`;
+    }
+
+    function formatDuration(milliseconds) {
+        if (!Number.isFinite(milliseconds) || milliseconds < 0) {
+            return '--';
+        }
+
+        return (milliseconds / 1000).toFixed(2) + ' s';
     }
 
     // ======================================
@@ -123,9 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ======================================
 
     async function checkHealth() {
-
         try {
-
             const response = await fetch('/health', {
                 cache: 'no-store'
             });
@@ -148,7 +157,6 @@ document.addEventListener('DOMContentLoaded', () => {
             updateText(elements.healthLabel, 'ONLINE');
 
         } catch (error) {
-
             elements.statusDot?.classList.remove('online');
             elements.statusDot?.classList.add('offline');
 
@@ -161,7 +169,6 @@ document.addEventListener('DOMContentLoaded', () => {
             updateText(elements.healthLabel, 'OFFLINE');
 
             console.error('Health check error:', error);
-
         }
 
         updateText(
@@ -171,13 +178,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ======================================
-    // FETCH PROMETHEUS ANALYTICS
+    // PROMETHEUS ANALYTICS
     // ======================================
 
     async function fetchAnalytics() {
-
         try {
-
             const response = await fetch('/api/analytics', {
                 cache: 'no-store'
             });
@@ -203,15 +208,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error('Invalid analytics data received');
             }
 
-            // Update metric cards
-
             animateNumber(elements.totalRequests, requests, 0);
-
-            animateNumber(
-                elements.cpuUsage,
-                Math.max(0, cpu),
-                2
-            );
+            animateNumber(elements.cpuUsage, Math.max(0, cpu), 2);
 
             animateNumber(
                 elements.memoryUsage,
@@ -219,20 +217,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 2
             );
 
-            updateText(
-                elements.appUptime,
-                formatUptime(uptime)
-            );
+            updateText(elements.appUptime, formatUptime(uptime));
 
-            // Store real data for charts
-
-            lastMetrics = {
+            addHistory({
                 requests,
                 cpu: Math.max(0, cpu),
                 memory: memory / (1024 * 1024)
-            };
-
-            addHistory(lastMetrics);
+            });
 
             drawCharts();
 
@@ -242,22 +233,220 @@ document.addEventListener('DOMContentLoaded', () => {
             );
 
         } catch (error) {
-
             console.error('Analytics error:', error);
 
             updateText(
                 elements.analyticsUpdated,
-                'Unable to retrieve analytics. Check Prometheus connection.'
+                'Unable to retrieve Prometheus analytics.'
             );
         }
     }
 
     // ======================================
-    // STORE CHART HISTORY
+    // JENKINS BUILD ANALYTICS
+    // ======================================
+
+    async function fetchJenkinsAnalytics() {
+        try {
+            const response = await fetch('/api/jenkins', {
+                cache: 'no-store'
+            });
+
+            if (!response.ok) {
+                throw new Error(
+                    `Jenkins request failed: ${response.status}`
+                );
+            }
+
+            const data = await response.json();
+
+            if (data.error) {
+                throw new Error(data.error);
+            }
+
+            // Update build statistics
+
+            animateNumber(
+                elements.buildTotal,
+                Number(data.totalBuilds || 0)
+            );
+
+            animateNumber(
+                elements.buildSuccess,
+                Number(data.successfulBuilds || 0)
+            );
+
+            animateNumber(
+                elements.buildFailed,
+                Number(data.failedBuilds || 0)
+            );
+
+            updateText(
+                elements.buildAverage,
+                formatDuration(Number(data.averageDuration || 0))
+            );
+
+            // Latest build information
+
+            const latest = data.latestBuild;
+
+            if (latest) {
+                updateText(
+                    elements.latestBuild,
+                    '#' + latest.number
+                );
+
+                updateText(
+                    elements.buildResult,
+                    latest.result || 'IN PROGRESS'
+                );
+
+                updateText(
+                    elements.buildDuration,
+                    formatDuration(Number(latest.duration || 0))
+                );
+            } else {
+                updateText(elements.latestBuild, '--');
+                updateText(elements.buildResult, 'No builds yet');
+                updateText(elements.buildDuration, '--');
+            }
+
+            // Render build history
+
+            renderBuildHistory(data.builds || []);
+
+            // Update pipeline stage indicators
+
+            updatePipelineStages(latest);
+
+            updateText(
+                elements.buildUpdated,
+                'Last updated: ' + new Date().toLocaleTimeString()
+            );
+
+        } catch (error) {
+            console.error('Jenkins analytics error:', error);
+
+            updateText(
+                elements.buildUpdated,
+                'Unable to retrieve Jenkins build history.'
+            );
+        }
+    }
+
+    // ======================================
+    // BUILD HISTORY TABLE
+    // ======================================
+
+    function renderBuildHistory(builds) {
+        const tableBody = elements.buildHistory;
+
+        if (!tableBody) return;
+
+        tableBody.replaceChildren();
+
+        if (!builds.length) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+
+            cell.colSpan = 4;
+            cell.textContent = 'No build history available.';
+            row.appendChild(cell);
+            tableBody.appendChild(row);
+
+            return;
+        }
+
+        builds.forEach(build => {
+            const row = document.createElement('tr');
+
+            const numberCell = document.createElement('td');
+            numberCell.textContent = '#' + build.number;
+
+            const resultCell = document.createElement('td');
+            const status = document.createElement('span');
+
+            status.textContent = build.result || 'IN PROGRESS';
+            status.classList.add('build-status');
+
+            if (build.result === 'SUCCESS') {
+                status.classList.add('success');
+            } else if (build.result === 'FAILURE') {
+                status.classList.add('failed');
+            } else {
+                status.classList.add('pending');
+            }
+
+            resultCell.appendChild(status);
+
+            const durationCell = document.createElement('td');
+            durationCell.textContent = formatDuration(
+                Number(build.duration || 0)
+            );
+
+            const dateCell = document.createElement('td');
+
+            dateCell.textContent = build.timestamp
+                ? new Date(build.timestamp).toLocaleString()
+                : '--';
+
+            row.append(
+                numberCell,
+                resultCell,
+                durationCell,
+                dateCell
+            );
+
+            tableBody.appendChild(row);
+        });
+    }
+
+    // ======================================
+    // PIPELINE STAGE INDICATORS
+    // ======================================
+
+    function updatePipelineStages(latestBuild) {
+        const stages = [
+            elements.stageGit,
+            elements.stageGithub,
+            elements.stageJenkins,
+            elements.stageDocker
+        ];
+
+        if (!latestBuild) {
+            stages.forEach(stage => {
+                if (stage) {
+                    stage.classList.remove('completed', 'failed');
+                    stage.classList.add('pending');
+                }
+            });
+
+            return;
+        }
+
+        const successful = latestBuild.result === 'SUCCESS';
+        const failed = latestBuild.result === 'FAILURE';
+
+        stages.forEach(stage => {
+            if (!stage) return;
+
+            stage.classList.remove('completed', 'failed', 'pending');
+
+            if (successful) {
+                stage.classList.add('completed');
+            } else if (failed) {
+                stage.classList.add('failed');
+            } else {
+                stage.classList.add('pending');
+            }
+        });
+    }
+
+    // ======================================
+    // CHART HISTORY
     // ======================================
 
     function addHistory(data) {
-
         history.requests.push(data.requests);
         history.cpu.push(data.cpu);
         history.memory.push(data.memory);
@@ -267,39 +456,33 @@ document.addEventListener('DOMContentLoaded', () => {
         );
 
         if (history.requests.length > MAX_POINTS) {
-
             history.requests.shift();
             history.cpu.shift();
             history.memory.shift();
             history.labels.shift();
-
         }
     }
 
     // ======================================
-    // DRAW CHART
+    // DRAW CHARTS
     // ======================================
 
-    function drawLineChart(canvas, datasets, unit = '') {
-
+    function drawLineChart(canvas, datasets) {
         if (!canvas) return;
 
         const context = canvas.getContext('2d');
-
         const rect = canvas.getBoundingClientRect();
 
         if (!rect.width || !rect.height) return;
 
         const width = rect.width;
         const height = rect.height;
-
         const ratio = window.devicePixelRatio || 1;
 
         canvas.width = Math.round(width * ratio);
         canvas.height = Math.round(height * ratio);
 
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
-
         context.clearRect(0, 0, width, height);
 
         const padding = {
@@ -309,22 +492,15 @@ document.addEventListener('DOMContentLoaded', () => {
             right: 12
         };
 
-        const chartWidth =
-            width - padding.left - padding.right;
-
-        const chartHeight =
-            height - padding.top - padding.bottom;
-
-        // Grid lines
+        const chartWidth = width - padding.left - padding.right;
+        const chartHeight = height - padding.top - padding.bottom;
 
         context.strokeStyle = 'rgba(148,163,184,0.12)';
         context.lineWidth = 1;
-
         context.font = '10px Inter, sans-serif';
         context.fillStyle = '#94a3b8';
 
         for (let i = 0; i <= 4; i++) {
-
             const y = padding.top + (chartHeight / 4) * i;
 
             context.beginPath();
@@ -332,17 +508,10 @@ document.addEventListener('DOMContentLoaded', () => {
             context.lineTo(width - padding.right, y);
             context.stroke();
 
-            context.fillText(
-                String(4 - i),
-                8,
-                y + 3
-            );
+            context.fillText(String(4 - i), 8, y + 3);
         }
 
-        // Empty chart
-
         if (!datasets.length || !datasets[0].values.length) {
-
             context.fillStyle = '#94a3b8';
             context.textAlign = 'center';
 
@@ -358,33 +527,24 @@ document.addEventListener('DOMContentLoaded', () => {
         context.textAlign = 'left';
 
         datasets.forEach(dataset => {
-
             const values = dataset.values;
-
             const maxValue = Math.max(...values, 1);
-
             const minValue = Math.min(0, ...values);
-
             const range = maxValue - minValue || 1;
 
             const points = values.map((value, index) => {
-
                 const x = padding.left +
                     (values.length === 1
                         ? chartWidth / 2
                         : (index / (values.length - 1)) * chartWidth);
 
-                const y = padding.top +
-                    chartHeight -
+                const y = padding.top + chartHeight -
                     ((value - minValue) / range) * chartHeight;
 
                 return { x, y };
             });
 
-            // Area fill
-
             if (points.length > 1) {
-
                 const gradient = context.createLinearGradient(
                     0,
                     padding.top,
@@ -403,7 +563,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
 
                 context.beginPath();
-
                 context.moveTo(
                     points[0].x,
                     height - padding.bottom
@@ -419,17 +578,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
 
                 context.closePath();
-
                 context.fillStyle = gradient;
                 context.fill();
             }
 
-            // Draw line
-
             context.beginPath();
 
             points.forEach((point, index) => {
-
                 if (index === 0) {
                     context.moveTo(point.x, point.y);
                 } else {
@@ -443,18 +598,20 @@ document.addEventListener('DOMContentLoaded', () => {
             context.lineCap = 'round';
             context.stroke();
 
-            // Draw latest point
-
             const lastPoint = points[points.length - 1];
 
             context.beginPath();
-            context.arc(lastPoint.x, lastPoint.y, 4, 0, Math.PI * 2);
+            context.arc(
+                lastPoint.x,
+                lastPoint.y,
+                4,
+                0,
+                Math.PI * 2
+            );
 
             context.fillStyle = dataset.color;
             context.fill();
         });
-
-        // Time labels
 
         context.fillStyle = '#94a3b8';
         context.font = '9px Inter, sans-serif';
@@ -462,7 +619,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const labelCount = Math.min(history.labels.length, 3);
 
         for (let i = 0; i < labelCount; i++) {
-
             const index = labelCount === 1
                 ? 0
                 : Math.round(
@@ -490,7 +646,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // ======================================
 
     function drawCharts() {
-
         drawLineChart(
             elements.requestsChart,
             [{
@@ -499,8 +654,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }]
         );
 
-        // CPU and memory use separate normalized
-        // visual scales to make both trends visible.
+        // CPU and memory use separate normalized scales.
 
         const maxCPU = Math.max(...history.cpu, 1);
         const maxMemory = Math.max(...history.memory, 1);
@@ -529,25 +683,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // ======================================
 
     elements.menuToggle?.addEventListener('click', () => {
-
         elements.navMenu?.classList.toggle('open');
-
     });
 
     elements.navMenu?.querySelectorAll('a').forEach(link => {
-
         link.addEventListener('click', () => {
             elements.navMenu.classList.remove('open');
         });
-
     });
 
     // ======================================
-    // REFRESH BUTTON
+    // REFRESH DASHBOARD
     // ======================================
 
     async function refreshDashboard() {
-
         if (elements.refreshAll) {
             elements.refreshAll.textContent = '↻ Refreshing...';
             elements.refreshAll.disabled = true;
@@ -555,7 +704,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         await Promise.all([
             checkHealth(),
-            fetchAnalytics()
+            fetchAnalytics(),
+            fetchJenkinsAnalytics()
         ]);
 
         if (elements.refreshAll) {
@@ -574,22 +724,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // ======================================
 
     async function startDashboard() {
-
         await refreshDashboard();
-
-        // Refresh monitoring every 5 seconds
 
         setInterval(() => {
             checkHealth();
             fetchAnalytics();
+            fetchJenkinsAnalytics();
         }, 5000);
     }
 
-    // Redraw charts on window resize
-
     window.addEventListener('resize', drawCharts);
-
-    // Start dashboard
 
     startDashboard();
 
