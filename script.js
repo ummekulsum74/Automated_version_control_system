@@ -405,42 +405,59 @@ document.addEventListener('DOMContentLoaded', () => {
     // PIPELINE STAGE INDICATORS
     // ======================================
 
-    function updatePipelineStages(latestBuild) {
-        const stages = [
-            elements.stageGit,
-            elements.stageGithub,
-            elements.stageJenkins,
-            elements.stageDocker
-        ];
+    
+function updatePipelineStages(latestBuild) {
+    const stages = [
+        { element: elements.stageGit, name: 'Code' },
+        { element: elements.stageGithub, name: 'GitHub' },
+        { element: elements.stageJenkins, name: 'Jenkins' },
+        { element: elements.stageDocker, name: 'Docker' }
+    ];
 
-        if (!latestBuild) {
-            stages.forEach(stage => {
-                if (stage) {
-                    stage.classList.remove('completed', 'failed');
-                    stage.classList.add('pending');
-                }
-            });
-
-            return;
-        }
-
-        const successful = latestBuild.result === 'SUCCESS';
-        const failed = latestBuild.result === 'FAILURE';
-
+    if (!latestBuild) {
         stages.forEach(stage => {
-            if (!stage) return;
+            if (!stage.element) return;
 
-            stage.classList.remove('completed', 'failed', 'pending');
-
-            if (successful) {
-                stage.classList.add('completed');
-            } else if (failed) {
-                stage.classList.add('failed');
-            } else {
-                stage.classList.add('pending');
-            }
+            stage.element.textContent = 'No build data';
+            stage.element.classList.remove(
+                'completed', 'failed', 'pending'
+            );
+            stage.element.classList.add('pending');
         });
+        return;
     }
+
+    const result = latestBuild.result;
+
+    let statusText;
+    let statusClass;
+
+    if (result === 'SUCCESS') {
+        statusText = 'Success';
+        statusClass = 'completed';
+    } else if (result === 'FAILURE') {
+        statusText = 'Failed';
+        statusClass = 'failed';
+    } else if (result === 'ABORTED') {
+        statusText = 'Aborted';
+        statusClass = 'failed';
+    } else {
+        statusText = 'In Progress';
+        statusClass = 'pending';
+    }
+
+    stages.forEach(stage => {
+        if (!stage.element) return;
+
+        stage.element.textContent = statusText;
+
+        stage.element.classList.remove(
+            'completed', 'failed', 'pending'
+        );
+
+        stage.element.classList.add(statusClass);
+    });
+}
 
     // ======================================
     // CHART HISTORY
