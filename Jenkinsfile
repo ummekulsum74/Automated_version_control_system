@@ -39,7 +39,7 @@ pipeline {
 
                 sh 'docker rm -f devops-app || true'
 
-                sh 'docker run -d --name devops-app -p 3001:3000 automated-version-control'
+                sh 'docker run -d --name devops-app --network devops-network -p 3001:3000 automated-version-control'
             }
         }
     }
