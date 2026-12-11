@@ -1,123 +1,379 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DevOps Deployment Dashboard</title>
+    <meta name="theme-color" content="#080d19">
+    <title>DevOpsHub | Command Center</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <header>
-        <div class="logo">DevOps<span>Hub</span></div>
-        <nav>
-            <a href="#home">Home</a>
-            <a href="#pipeline">Pipeline</a>
-            <a href="#tools">Tools</a>
-            <a href="#about">About</a>
-        </nav>
-    </header>
+<!-- NAVIGATION -->
+<header class="navbar">
+    <a href="#home" class="logo">
+        <span class="logo-icon">⬡</span>
+        DevOps<span class="accent">Hub</span>
+    </a>
 
-    <section class="hero" id="home">
-        <div class="hero-content">
-            <p class="tagline">AUTOMATED CI/CD DEPLOYMENT SYSTEM</p>
+    <button class="menu-toggle" id="menu-toggle"
+            aria-label="Toggle navigation">☰</button>
 
-            <h1>Build. Test. Deploy.<br>
-                <span>Automatically.</span>
-            </h1>
+    <nav id="nav-menu">
+        <a href="#home">Overview</a>
+        <a href="#analytics">Analytics</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#builds">Build History</a>
+        <a href="#tools">Technologies</a>
+    </nav>
 
-            <p class="description">
-                A smart DevOps platform that automates application
-                version control, testing and deployment using
-                Git, GitHub, Jenkins and Docker.
-            </p>
+    <div class="nav-status">
+        <span class="pulse-dot"></span>
+        SYSTEM MONITORING
+    </div>
+</header>
 
-            <a href="#pipeline" class="btn">Explore Pipeline</a>
-        </div>
-    </section>
+<main>
 
-<section class="deployment-status" id="status">
-    <h2>Live Deployment Status</h2>
-    <p>Monitor your application health in real time.</p>
-
-    <div class="status-card">
-        <div class="status-indicator">
-            <span id="status-dot" class="status-dot offline"></span>
-            <h3 id="status-text">Checking status...</h3>
+<!-- HERO -->
+<section class="hero" id="home">
+    <div class="hero-content">
+        <div class="eyebrow">
+            <span class="pulse-dot"></span>
+            AUTOMATED CI/CD COMMAND CENTER
         </div>
 
-        <p id="status-message">
-            Connecting to application...
+        <h1>
+            Build.<br>
+            Deploy.<br>
+            <span class="gradient-text">Monitor.</span>
+        </h1>
+
+        <p>
+            One intelligent dashboard to track your application,
+            automate deployments and monitor performance in real time.
         </p>
 
-        <button id="refresh-status" class="btn">
-            Refresh Status
-        </button>
+        <div class="hero-actions">
+            <a href="#analytics" class="primary-btn">Explore Analytics ↗</a>
+            <a href="#pipeline" class="secondary-btn">View Pipeline</a>
+        </div>
 
-        <p id="last-checked"></p>
+        <div class="hero-meta">
+            <span><span class="pulse-dot"></span> Prometheus connected</span>
+            <span>Docker powered</span>
+            <span>Jenkins automated</span>
+        </div>
+    </div>
+
+    <div class="hero-visual">
+        <div class="orbit orbit-one"></div>
+        <div class="orbit orbit-two"></div>
+        <div class="orbit orbit-three"></div>
+
+        <div class="core-card">
+            <div class="core-symbol">⬡</div>
+            <h3>DEVOPS</h3>
+            <p>DEPLOYMENT ENGINE</p>
+            <span class="core-status">● SYSTEM ACTIVE</span>
+        </div>
+
+        <div class="floating-tag tag-git">Git</div>
+        <div class="floating-tag tag-jenkins">Jenkins</div>
+        <div class="floating-tag tag-docker">Docker</div>
+        <div class="floating-tag tag-prom">Prometheus</div>
     </div>
 </section>
 
+<!-- SYSTEM STATUS -->
+<section class="system-overview">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">SYSTEM OVERVIEW</span>
+            <h2>Deployment Health</h2>
+        </div>
 
-    <section class="pipeline" id="pipeline">
-        <h2>Our CI/CD Pipeline</h2>
-        <p class="section-text">
-            From source code to successful deployment.
-        </p>
+        <button class="refresh-btn" id="refresh-all">
+            ↻ Refresh Data
+        </button>
+    </div>
 
-        <div class="pipeline-container">
-            <div class="pipeline-card">
-                <h3>01</h3>
-                <h4>Code</h4>
-                <p>Manage source code using Git.</p>
-            </div>
-
-            <div class="pipeline-card">
-                <h3>02</h3>
-                <h4>Version Control</h4>
-                <p>Store and manage code on GitHub.</p>
-            </div>
-
-            <div class="pipeline-card">
-                <h3>03</h3>
-                <h4>Build & Test</h4>
-                <p>Automate builds and application testing with Jenkins.</p>
-            </div>
-
-            <div class="pipeline-card">
-                <h3>04</h3>
-                <h4>Deploy</h4>
-                <p>Build and run the application using Docker.</p>
+    <div class="health-banner">
+        <div class="health-indicator">
+            <span id="status-dot" class="status-dot offline"></span>
+            <div>
+                <h3 id="status-text">Checking application...</h3>
+                <p id="status-message">Connecting to deployment server</p>
             </div>
         </div>
-    </section>
 
-    <section class="tools" id="tools">
-        <h2>Technologies Used</h2>
-
-        <div class="tools-container">
-            <div class="tool-card">Git</div>
-            <div class="tool-card">GitHub</div>
-            <div class="tool-card">Jenkins</div>
-            <div class="tool-card">Docker</div>
+        <div class="health-details">
+            <span>Application</span>
+            <strong id="health-label">Checking...</strong>
+            <small id="last-checked">Waiting for first check</small>
         </div>
-    </section>
+    </div>
+</section>
 
-    <section class="about" id="about">
-        <h2>About This Project</h2>
-        <p>
-            This project demonstrates an automated software
-            development and deployment workflow. It integrates
-            version control, continuous integration, automated
-            testing and containerized deployment.
-        </p>
-    </section>
+<!-- ANALYTICS -->
+<section class="analytics-section" id="analytics">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">PROMETHEUS MONITORING</span>
+            <h2>Live Analytics</h2>
+            <p>Real application performance metrics</p>
+        </div>
 
-    <footer>
-        <p>Automated Application Version Control and Deployment System</p>
-        <p>Powered by Git | GitHub | Jenkins | Docker</p>
-    </footer>
+        <span class="live-badge"><span class="pulse-dot"></span> LIVE</span>
+    </div>
 
-    <script src="script.js"></script>
+    <div class="metrics-grid">
+
+        <article class="metric-card blue">
+            <div class="metric-top">
+                <span>Total HTTP Requests</span>
+                <span class="metric-icon">↗</span>
+            </div>
+            <h3 id="total-requests">--</h3>
+            <p>Requests received by application</p>
+        </article>
+
+        <article class="metric-card purple">
+            <div class="metric-top">
+                <span>CPU Usage</span>
+                <span class="metric-icon">◈</span>
+            </div>
+            <h3><span id="cpu-usage">--</span><small>%</small></h3>
+            <p>CPU rate estimate from Prometheus</p>
+        </article>
+
+        <article class="metric-card green">
+            <div class="metric-top">
+                <span>Memory Usage</span>
+                <span class="metric-icon">▤</span>
+            </div>
+            <h3><span id="memory-usage">--</span><small> MB</small></h3>
+            <p>Application resident memory</p>
+        </article>
+
+        <article class="metric-card orange">
+            <div class="metric-top">
+                <span>Application Uptime</span>
+                <span class="metric-icon">◷</span>
+            </div>
+            <h3 id="app-uptime">--</h3>
+            <p>Time since application started</p>
+        </article>
+
+    </div>
+
+    <!-- CHARTS -->
+    <div class="charts-grid">
+
+        <article class="chart-card">
+            <div class="chart-heading">
+                <div>
+                    <h3>Request Activity</h3>
+                    <p>HTTP requests over time</p>
+                </div>
+                <span class="chart-label">LIVE DATA</span>
+            </div>
+            <canvas id="requests-chart"></canvas>
+        </article>
+
+        <article class="chart-card">
+            <div class="chart-heading">
+                <div>
+                    <h3>Resource Monitoring</h3>
+                    <p>CPU and memory usage</p>
+                </div>
+                <span class="chart-label">LIVE DATA</span>
+            </div>
+            <canvas id="resources-chart"></canvas>
+        </article>
+
+    </div>
+
+    <p class="data-note" id="analytics-updated">
+        Waiting for Prometheus data...
+    </p>
+</section>
+
+<!-- PIPELINE -->
+<section class="pipeline-section" id="pipeline">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">CONTINUOUS INTEGRATION & DEPLOYMENT</span>
+            <h2>Automation Pipeline</h2>
+            <p>Follow your code from commit to deployment.</p>
+        </div>
+        <span class="live-badge">JENKINS PIPELINE</span>
+    </div>
+
+    <div class="pipeline-track">
+
+        <article class="pipeline-stage" data-stage="git">
+            <div class="stage-number">01</div>
+            <div class="stage-icon">⌘</div>
+            <h3>Code</h3>
+            <p>Source code changes</p>
+            <span class="stage-status" id="stage-git">Waiting</span>
+        </article>
+
+        <div class="pipeline-connector"></div>
+
+        <article class="pipeline-stage" data-stage="github">
+            <div class="stage-number">02</div>
+            <div class="stage-icon">◉</div>
+            <h3>GitHub</h3>
+            <p>Version control</p>
+            <span class="stage-status" id="stage-github">Waiting</span>
+        </article>
+
+        <div class="pipeline-connector"></div>
+
+        <article class="pipeline-stage" data-stage="jenkins">
+            <div class="stage-number">03</div>
+            <div class="stage-icon">⚙</div>
+            <h3>Jenkins</h3>
+            <p>Build and automated tests</p>
+            <span class="stage-status" id="stage-jenkins">Waiting</span>
+        </article>
+
+        <div class="pipeline-connector"></div>
+
+        <article class="pipeline-stage" data-stage="docker">
+            <div class="stage-number">04</div>
+            <div class="stage-icon">▣</div>
+            <h3>Docker</h3>
+            <p>Container deployment</p>
+            <span class="stage-status" id="stage-docker">Waiting</span>
+        </article>
+
+    </div>
+
+    <div class="pipeline-summary">
+        <div>
+            <span>Latest Build</span>
+            <strong id="latest-build">Waiting for Jenkins data</strong>
+        </div>
+        <div>
+            <span>Build Result</span>
+            <strong id="build-result">--</strong>
+        </div>
+        <div>
+            <span>Build Duration</span>
+            <strong id="build-duration">--</strong>
+        </div>
+    </div>
+</section>
+
+<!-- BUILD HISTORY -->
+<section class="build-section" id="builds">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">CONTINUOUS DELIVERY</span>
+            <h2>Build History</h2>
+            <p>Latest builds reported by Jenkins.</p>
+        </div>
+    </div>
+
+    <div class="build-stats">
+        <div class="build-stat">
+            <span>Total Builds</span>
+            <strong id="build-total">--</strong>
+        </div>
+        <div class="build-stat">
+            <span>Successful</span>
+            <strong id="build-success">--</strong>
+        </div>
+        <div class="build-stat">
+            <span>Failed</span>
+            <strong id="build-failed">--</strong>
+        </div>
+        <div class="build-stat">
+            <span>Average Duration</span>
+            <strong id="build-average">--</strong>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Build</th>
+                    <th>Status</th>
+                    <th>Duration</th>
+                    <th>Started</th>
+                </tr>
+            </thead>
+            <tbody id="build-history">
+                <tr>
+                    <td colspan="4">Waiting for Jenkins build data...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <p class="data-note" id="build-updated">
+        Jenkins build history not loaded yet.
+    </p>
+</section>
+
+<!-- TECHNOLOGIES -->
+<section class="tools-section" id="tools">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">TECH STACK</span>
+            <h2>Powered By</h2>
+            <p>Five tools working together in one automation system.</p>
+        </div>
+    </div>
+
+    <div class="tools-grid">
+        <div class="tool-card">
+            <span>⌘</span><h3>Git</h3><p>Source control</p>
+        </div>
+        <div class="tool-card">
+            <span>◉</span><h3>GitHub</h3><p>Code repository</p>
+        </div>
+        <div class="tool-card">
+            <span>⚙</span><h3>Jenkins</h3><p>CI/CD automation</p>
+        </div>
+        <div class="tool-card">
+            <span>▣</span><h3>Docker</h3><p>Container deployment</p>
+        </div>
+        <div class="tool-card">
+            <span>◉</span><h3>Prometheus</h3><p>Metrics monitoring</p>
+        </div>
+    </div>
+</section>
+
+<!-- ABOUT -->
+<section class="about-section" id="about">
+    <span class="eyebrow">ABOUT THE PROJECT</span>
+    <h2>From source code to intelligent monitoring.</h2>
+    <p>
+        Automated Application Version Control and Deployment System
+        integrates Git, GitHub, Jenkins, Docker and Prometheus to
+        demonstrate automated source control, continuous integration,
+        testing, deployment and application performance monitoring.
+    </p>
+</section>
+
+</main>
+
+<!-- FOOTER -->
+<footer class="footer">
+    <a href="#home" class="logo">
+        DevOps<span class="accent">Hub</span>
+    </a>
+    <p>Automated Application Version Control and Deployment System</p>
+    <p>Git · GitHub · Jenkins · Docker · Prometheus</p>
+    <span>Built for smarter deployment.</span>
+</footer>
+
+<script src="script.js"></script>
 </body>
 </html>
