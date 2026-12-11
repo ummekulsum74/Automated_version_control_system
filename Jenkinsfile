@@ -19,12 +19,12 @@ pipeline {
             }
         }
 
-       stage('Test') {
-    steps {
-        echo 'Running automated application test'
-        sh 'node test.js'
-    }
-}
+        stage('Test') {
+            steps {
+                echo 'Running automated application test'
+                sh 'node test.js'
+            }
+        }
 
         stage('Docker Build') {
             steps {
@@ -35,11 +35,27 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                echo 'Deploying application'
+                echo 'Deploying application with Jenkins API credentials'
 
-                sh 'docker rm -f devops-app || true'
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'jenkins-api',
+                        usernameVariable: 'JENKINS_USERNAME',
+                        passwordVariable: 'JENKINS_API_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        docker rm -f devops-app || true
 
-                sh 'docker run -d --name devops-app --network devops-network -p 3001:3000 automated-version-control'
+                        docker run -d \
+                            --name devops-app \
+                            --network devops-network \
+                            -p 3001:3000 \
+                            -e JENKINS_USERNAME \
+                            -e JENKINS_API_TOKEN \
+                            automated-version-control
+                    '''
+                }
             }
         }
     }

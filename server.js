@@ -2,48 +2,91 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const client = require('prom-client');
+const promClient = require('prom-client');
 
 const PORT = 3000;
 
 // ===============================
-// PROMETHEUS REGISTRY
+// PROMETHEUS CONFIGURATION
 // ===============================
+const register = new promClient.Registry();
 
-const register = new client.Registry();
+promClient.collectDefaultMetrics({ register });
 
-// Collect default Node.js metrics
-client.collectDefaultMetrics({ register });
-
-// Custom HTTP request counter
-const httpRequests = new client.Counter({
+const httpRequests = new promClient.Counter({
     name: 'app_http_requests_total',
-    help: 'Total number of HTTP requests received'
+    help: 'Total number of HTTP requests received by the application',
+    registers: [register]
 });
 
-register.registerMetric(httpRequests);
-
-// MIME types
+// ===============================
+// MIME TYPES
+// ===============================
 const mimeTypes = {
     '.html': 'text/html',
     '.css': 'text/css',
-    '.js': 'application/javascript'
+    '.js': 'application/javascript',
+    '.json': 'application/json',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.svg': 'image/svg+xml',
+    '.ico': 'image/x-icon'
 };
 
 // ===============================
-// HTTP SERVER
+// HELPER: SEND JSON
 // ===============================
+function sendJSON(res, statusCode, data) {
+    res.writeHead(statusCode, {
+        'Content-Type': 'application/json'
+    });
+    res.end(JSON.stringify(data));
+}
 
+// ===============================
+// HELPER: PROMETHEUS QUERY
+// ===============================
+async function queryPrometheus(query) {
+    const url =
+        `http://prometheus:9090/api/v1/query?query=${encodeURIComponent(query)}`;
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error(`Prometheus returned status ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (data.status !== 'success') {
+        throw new Error('Prometheus query failed');
+    }
+
+    return Number(data.data.result[0]?.value[1] ?? 0);
+}
+
+// ===============================
+// APPLICATION SERVER
+// ===============================
 const server = http.createServer(async (req, res) => {
-
-    // Count incoming requests
     httpRequests.inc();
 
-    // ===============================
-    // PROMETHEUS METRICS ENDPOINT
-    // ===============================
+    const requestPath = (req.url || '/').split('?')[0];
 
-    if (req.url === '/metrics') {
+    // -------------------------------
+    // HEALTH CHECK
+    // -------------------------------
+    if (requestPath === '/health') {
+        return sendJSON(res, 200, {
+            status: 'Running',
+            message: 'Application is healthy'
+        });
+    }
+
+    // -------------------------------
+    // PROMETHEUS METRICS
+    // -------------------------------
+    if (requestPath === '/metrics') {
         res.writeHead(200, {
             'Content-Type': register.contentType
         });
@@ -51,10 +94,10 @@ const server = http.createServer(async (req, res) => {
         return res.end(await register.metrics());
     }
 
-    // ===============================
-    // ANALYTICS DASHBOARD API
-    // ===============================
-if (req.url.split('?')[0] === '/api/analytics') {
+    // -------------------------------
+    // PROMETHEUS ANALYTICS
+    // -------------------------------
+    if (requestPath === '/api/analytics') {
         try {
             const queries = {
                 totalRequests: 'app_http_requests_total',
@@ -65,90 +108,125 @@ if (req.url.split('?')[0] === '/api/analytics') {
 
             const results = await Promise.all(
                 Object.entries(queries).map(async ([key, query]) => {
-
-                    const url =
-                        `http://prometheus:9090/api/v1/query?query=${encodeURIComponent(query)}`;
-
-                    const response = await fetch(url);
-
-                    if (!response.ok) {
-                        throw new Error('Prometheus query failed');
-                    }
-
-                    const data = await response.json();
-
-                    if (data.status !== 'success') {
-                        throw new Error('Prometheus returned an error');
-                    }
-
-                    const value =
-                        data.data.result[0]?.value[1] ?? 0;
-
-                    return [key, Number(value)];
+                    return [key, await queryPrometheus(query)];
                 })
             );
 
-            res.writeHead(200, {
-                'Content-Type': 'application/json'
-            });
-
-            return res.end(
-                JSON.stringify(Object.fromEntries(results))
-            );
+            return sendJSON(res, 200, Object.fromEntries(results));
 
         } catch (error) {
-
             console.error('Analytics error:', error);
 
-            res.writeHead(503, {
-                'Content-Type': 'application/json'
-            });
-
-            return res.end(JSON.stringify({
+            return sendJSON(res, 503, {
                 error: 'Unable to fetch Prometheus analytics'
-            }));
+            });
         }
     }
 
-    // ===============================
-    // HEALTH CHECK ENDPOINT
-    // ===============================
+    // -------------------------------
+    // JENKINS BUILD ANALYTICS
+    // -------------------------------
+    if (requestPath === '/api/jenkins') {
+        try {
+            const username = process.env.JENKINS_USERNAME;
+            const apiToken = process.env.JENKINS_API_TOKEN;
 
-    if (req.url === '/health') {
-        res.writeHead(200, {
-            'Content-Type': 'application/json'
-        });
+            if (!username || !apiToken) {
+                throw new Error('Jenkins credentials are not configured');
+            }
 
-        return res.end(JSON.stringify({
-            status: 'Running',
-            message: 'Application is healthy'
-        }));
+            const jenkinsURL =
+                'http://jenkins:8080/job/Automated_Version_Control/api/json';
+
+            const tree = 'builds[number,result,duration,timestamp]{0,100}';
+
+            const auth = Buffer
+                .from(`${username}:${apiToken}`)
+                .toString('base64');
+
+            const response = await fetch(
+                `${jenkinsURL}?tree=${encodeURIComponent(tree)}`,
+                {
+                    headers: {
+                        Authorization: `Basic ${auth}`
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    `Jenkins API returned status ${response.status}`
+                );
+            }
+
+            const data = await response.json();
+            const builds = data.builds || [];
+
+            const successfulBuilds = builds.filter(
+                build => build.result === 'SUCCESS'
+            ).length;
+
+            const failedBuilds = builds.filter(
+                build => build.result === 'FAILURE'
+            ).length;
+
+            const completedBuilds = builds.filter(
+                build => build.duration > 0
+            );
+
+            const averageDuration = completedBuilds.length
+                ? completedBuilds.reduce(
+                    (total, build) => total + build.duration,
+                    0
+                ) / completedBuilds.length
+                : 0;
+
+            return sendJSON(res, 200, {
+                totalBuilds: builds.length,
+                successfulBuilds,
+                failedBuilds,
+                averageDuration,
+                latestBuild: builds[0] || null,
+                builds
+            });
+
+        } catch (error) {
+            console.error('Jenkins analytics error:', error);
+
+            return sendJSON(res, 503, {
+                error: 'Unable to fetch Jenkins build analytics'
+            });
+        }
     }
 
-    // ===============================
+    // -------------------------------
     // SERVE FRONTEND FILES
-    // ===============================
-
-    let requestedFile = req.url === '/'
+    // -------------------------------
+    const requestedFile = requestPath === '/'
         ? 'index.html'
-        : decodeURIComponent(req.url.split('?')[0].slice(1));
+        : decodeURIComponent(requestPath).replace(/^\/+/, '');
 
-    const filePath = path.join(__dirname, requestedFile);
+    const publicDirectory = path.resolve(__dirname);
+    const filePath = path.resolve(publicDirectory, requestedFile);
 
-    if (!filePath.startsWith(__dirname + path.sep)) {
-        res.writeHead(403);
-        return res.end('Forbidden');
+    if (
+        filePath !== publicDirectory &&
+        !filePath.startsWith(publicDirectory + path.sep)
+    ) {
+        return sendJSON(res, 403, {
+            error: 'Access denied'
+        });
     }
 
-    fs.readFile(filePath, (err, content) => {
-
-        if (err) {
-            res.writeHead(404);
-            return res.end('File not found');
+    fs.readFile(filePath, (error, content) => {
+        if (error) {
+            return sendJSON(res, 404, {
+                error: 'File not found'
+            });
         }
 
         const contentType =
-            mimeTypes[path.extname(filePath)] ||
+            mimeTypes[path.extname(filePath).toLowerCase()] ||
             'application/octet-stream';
 
         res.writeHead(200, {
@@ -162,7 +240,6 @@ if (req.url.split('?')[0] === '/api/analytics') {
 // ===============================
 // START SERVER
 // ===============================
-
-server.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
+server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Application running on port ${PORT}`);
 });
