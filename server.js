@@ -6,7 +6,10 @@ const client = require('prom-client');
 
 const PORT = 3000;
 
-// Prometheus Registry
+// ===============================
+// PROMETHEUS REGISTRY
+// ===============================
+
 const register = new client.Registry();
 
 // Collect default Node.js metrics
@@ -27,13 +30,19 @@ const mimeTypes = {
     '.js': 'application/javascript'
 };
 
-// Create HTTP server
+// ===============================
+// HTTP SERVER
+// ===============================
+
 const server = http.createServer(async (req, res) => {
 
     // Count incoming requests
     httpRequests.inc();
 
-    // Prometheus Metrics Endpoint
+    // ===============================
+    // PROMETHEUS METRICS ENDPOINT
+    // ===============================
+
     if (req.url === '/metrics') {
         res.writeHead(200, {
             'Content-Type': register.contentType
@@ -42,7 +51,70 @@ const server = http.createServer(async (req, res) => {
         return res.end(await register.metrics());
     }
 
-    // Health Check Endpoint
+    // ===============================
+    // ANALYTICS DASHBOARD API
+    // ===============================
+
+    if (req.url === '/api/analytics') {
+        try {
+            const queries = {
+                totalRequests: 'app_http_requests_total',
+                memoryUsage: 'process_resident_memory_bytes',
+                cpuUsage: 'rate(process_cpu_seconds_total[1m]) * 100',
+                uptime: 'time() - process_start_time_seconds'
+            };
+
+            const results = await Promise.all(
+                Object.entries(queries).map(async ([key, query]) => {
+
+                    const url =
+                        `http://prometheus:9090/api/v1/query?query=${encodeURIComponent(query)}`;
+
+                    const response = await fetch(url);
+
+                    if (!response.ok) {
+                        throw new Error('Prometheus query failed');
+                    }
+
+                    const data = await response.json();
+
+                    if (data.status !== 'success') {
+                        throw new Error('Prometheus returned an error');
+                    }
+
+                    const value =
+                        data.data.result[0]?.value[1] ?? 0;
+
+                    return [key, Number(value)];
+                })
+            );
+
+            res.writeHead(200, {
+                'Content-Type': 'application/json'
+            });
+
+            return res.end(
+                JSON.stringify(Object.fromEntries(results))
+            );
+
+        } catch (error) {
+
+            console.error('Analytics error:', error);
+
+            res.writeHead(503, {
+                'Content-Type': 'application/json'
+            });
+
+            return res.end(JSON.stringify({
+                error: 'Unable to fetch Prometheus analytics'
+            }));
+        }
+    }
+
+    // ===============================
+    // HEALTH CHECK ENDPOINT
+    // ===============================
+
     if (req.url === '/health') {
         res.writeHead(200, {
             'Content-Type': 'application/json'
@@ -54,7 +126,10 @@ const server = http.createServer(async (req, res) => {
         }));
     }
 
-    // Serve frontend files
+    // ===============================
+    // SERVE FRONTEND FILES
+    // ===============================
+
     let requestedFile = req.url === '/'
         ? 'index.html'
         : decodeURIComponent(req.url.split('?')[0].slice(1));
@@ -74,7 +149,8 @@ const server = http.createServer(async (req, res) => {
         }
 
         const contentType =
-            mimeTypes[path.extname(filePath)] || 'application/octet-stream';
+            mimeTypes[path.extname(filePath)] ||
+            'application/octet-stream';
 
         res.writeHead(200, {
             'Content-Type': contentType
@@ -84,7 +160,10 @@ const server = http.createServer(async (req, res) => {
     });
 });
 
-// Start server
+// ===============================
+// START SERVER
+// ===============================
+
 server.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
 });
