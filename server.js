@@ -54,8 +54,7 @@ const server = http.createServer(async (req, res) => {
     // ===============================
     // ANALYTICS DASHBOARD API
     // ===============================
-
-    if (req.url === '/api/analytics') {
+if (req.url.split('?')[0] === '/api/analytics') {
         try {
             const queries = {
                 totalRequests: 'app_http_requests_total',
